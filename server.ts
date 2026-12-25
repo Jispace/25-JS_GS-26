@@ -7,7 +7,16 @@ import path from 'path';
 import {fileURLToPath} from 'url';
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
-const PORT = Number(process.env.PORT || 3000);
+function getCliArg(name: string): string | undefined {
+  const args = process.argv.slice(2);
+  const idx = args.indexOf(name);
+  if (idx !== -1 && idx + 1 < args.length) return args[idx + 1];
+  const prefix = `${name}=`;
+  const found = args.find((a) => a.startsWith(prefix));
+  return found ? found.slice(prefix.length) : undefined;
+}
+const PORT = Number(getCliArg('--port') || process.env.PORT || 3000);
+const HOST = getCliArg('--host') || process.env.HOST || '0.0.0.0';
 const AUTH_STORE_DIR = path.resolve(rootDir, '.data');
 const AUTH_STORE_FILE = path.join(AUTH_STORE_DIR, 'auth-store.json');
 const SESSION_TTL_SEC = 60 * 60 * 8;
@@ -765,13 +774,94 @@ async function startServer() {
     });
   });
 
+  let viteRef: {close: () => Promise<void>} | null = null;
+
   if (process.env.NODE_ENV !== 'production') {
     const {createServer: createViteServer} = await import('vite');
     const vite = await createViteServer({
       server: {middlewareMode: true},
-      appType: 'spa',
+      appType: 'custom',
     });
+    viteRef = vite;
+
+    // Cache Vite-transformed index.html in memory (keyed by mtime+size) because
+    // index.html is ~3.68 MB and re-running transformIndexHtml on every GET
+    // spikes CPU and memory during pre-warming and navigation.
+    const indexHtmlPath = path.resolve(rootDir, 'index.html');
+    let cachedHtml: {key: string; body: Buffer} | null = null;
+    let pendingHtml: {key: string; promise: Promise<Buffer>} | null = null;
+
+    const getDevIndexHtml = async (reqUrl: string): Promise<Buffer> => {
+      const stat = fs.statSync(indexHtmlPath);
+      const key = `${stat.mtimeMs}:${stat.size}`;
+      if (cachedHtml && cachedHtml.key === key) {
+        return cachedHtml.body;
+      }
+      if (!pendingHtml || pendingHtml.key !== key) {
+        const promise = (async () => {
+          try {
+            const raw = fs.readFileSync(indexHtmlPath, 'utf8');
+            const transformed = await vite.transformIndexHtml(reqUrl, raw);
+            const body = Buffer.from(transformed, 'utf8');
+            cachedHtml = {key, body};
+            return body;
+          } finally {
+            if (pendingHtml && pendingHtml.key === key) {
+              pendingHtml = null;
+            }
+          }
+        })();
+        pendingHtml = {key, promise};
+      }
+      return pendingHtml.promise;
+    };
+
+    const serveDevHtml = async (req: Request, res: Response, next: NextFunction) => {
+      try {
+        const body = await getDevIndexHtml(req.originalUrl || '/');
+        res.status(200);
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-cache');
+        res.end(body);
+      } catch (err) {
+        if (err instanceof Error && typeof (vite as {ssrFixStacktrace?: (e: Error) => void}).ssrFixStacktrace === 'function') {
+          (vite as {ssrFixStacktrace: (e: Error) => void}).ssrFixStacktrace(err);
+        }
+        next(err);
+      }
+    };
+
+    app.use((req: Request, res: Response, next: NextFunction) => {
+      if (
+        req.method === 'GET' &&
+        (req.path === '/' || req.path === '/index.html') &&
+        !('html-proxy' in req.query)
+      ) {
+        void serveDevHtml(req, res, next);
+        return;
+      }
+      next();
+    });
+
     app.use(vite.middlewares);
+
+    app.get('*', (req: Request, res: Response, next: NextFunction) => {
+      if (
+        req.path.startsWith('/api/') ||
+        req.path.startsWith('/@') ||
+        req.path.startsWith('/src/') ||
+        req.path.startsWith('/node_modules/')
+      ) {
+        next();
+        return;
+      }
+      const accept = String(req.headers.accept || '');
+      if (path.extname(req.path) || (accept && !accept.includes('text/html') && !accept.includes('*/*'))) {
+        next();
+        return;
+      }
+      void serveDevHtml(req, res, next);
+    });
   } else {
     const distDir = path.resolve(rootDir, 'dist');
     app.use(express.static(distDir));
@@ -786,10 +876,34 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Server listening on http://0.0.0.0:${PORT}`);
+  const server = app.listen(PORT, HOST, () => {
+    console.log(`Server listening on http://${HOST}:${PORT}`);
   });
+
+  server.on('error', (err) => {
+    console.error('HTTP server error:', err);
+    process.exit(1);
+  });
+
+  const shutdown = () => {
+    server.close(async () => {
+      try {
+        if (viteRef) await viteRef.close();
+      } catch {
+        // ignore close errors during shutdown
+      }
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(0), 3000).unref();
+  };
+
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
 }
+
+process.on('unhandledRejection', (reason) => {
+  console.error('Unhandled promise rejection:', reason);
+});
 
 startServer().catch((err) => {
   console.error('Failed to start server:', err);
