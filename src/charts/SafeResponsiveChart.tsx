@@ -66,25 +66,44 @@ export function SafeResponsiveChart({
     };
   }, [height]);
 
+  const ready = Boolean(size && size.width > 0 && size.height > 0);
+
   return (
     <div
       ref={stageRef}
-      className={className}
+      className={[className, 'gg-chart-stage', ready ? 'is-ready' : 'is-loading']
+        .filter(Boolean)
+        .join(' ')}
       style={{ width: '100%', height }}
       role={role}
       aria-label={ariaLabel}
+      aria-busy={ready ? undefined : true}
     >
-      {size && size.width > 0 && size.height > 0 ? (
-        <ResponsiveContainer
-          width={size.width}
-          height={size.height}
-          minWidth={1}
-          minHeight={1}
-          initialDimension={size}
-        >
-          {children}
-        </ResponsiveContainer>
-      ) : null}
+      {ready && size ? (
+        <div className="gg-chart-reveal">
+          <ResponsiveContainer
+            width={size.width}
+            height={size.height}
+            minWidth={1}
+            minHeight={1}
+            initialDimension={size}
+          >
+            {children}
+          </ResponsiveContainer>
+        </div>
+      ) : (
+        <div className="gg-chart-skel" aria-hidden="true">
+          <div className="gg-chart-skel-bars">
+            <span className="gg-chart-skel-bar" style={{ height: '38%' }} />
+            <span className="gg-chart-skel-bar" style={{ height: '62%' }} />
+            <span className="gg-chart-skel-bar" style={{ height: '48%' }} />
+            <span className="gg-chart-skel-bar" style={{ height: '80%' }} />
+            <span className="gg-chart-skel-bar" style={{ height: '66%' }} />
+            <span className="gg-chart-skel-bar" style={{ height: '88%' }} />
+          </div>
+          <div className="gg-chart-skel-axis" />
+        </div>
+      )}
     </div>
   );
 }

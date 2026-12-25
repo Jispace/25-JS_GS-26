@@ -219,10 +219,17 @@ html[data-t="l"] #app-loader {
   --gs-err: var(--no, #B42318);
   --gs-err-bg: color-mix(in srgb, var(--gs-err) 9%, var(--gs-sf));
   --gs-focus: color-mix(in srgb, var(--gs-accent) 26%, transparent);
+  --gs-hd: var(--hd, color-mix(in srgb, var(--gs-accent) 10%, var(--gs-sf)));
+  --gs-skel-base: color-mix(in srgb, var(--gs-ink) 7%, var(--gs-sf));
+  --gs-skel-hi: color-mix(in srgb, var(--gs-accent) 11%, var(--gs-sf));
+  --gs-skel-bd: color-mix(in srgb, var(--gs-bd) 82%, transparent);
+  --gs-track: color-mix(in srgb, var(--gs-ink) 10%, var(--gs-sf));
+  --gs-sh-soft: 0 1px 2px color-mix(in srgb, var(--gs-ink) 6%, transparent), 0 8px 24px color-mix(in srgb, var(--gs-ink) 5%, transparent);
   --gs-font: var(--font-family, "Schibsted Grotesk", system-ui, -apple-system, sans-serif);
   --gs-font-head: var(--heading-font, var(--gs-font));
   --gs-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
   --gs-ease: cubic-bezier(0.2, 0, 0, 1);
+  --gs-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
   position: fixed !important;
   inset: 0 !important;
@@ -240,7 +247,10 @@ html[data-t="l"] #app-loader {
   overflow-x: hidden !important;
   overflow-y: auto !important;
   -webkit-overflow-scrolling: touch;
-  transition: opacity 240ms var(--gs-ease), visibility 0s linear 240ms, background-color 180ms var(--gs-ease), color 180ms var(--gs-ease);
+  opacity: 1;
+  transform: scale(1);
+  transform-origin: center top;
+  transition: opacity 280ms var(--gs-ease), transform 280ms var(--gs-ease), visibility 0s linear 280ms, background-color 180ms var(--gs-ease), color 180ms var(--gs-ease);
 }
 
 html[data-t="d"] #app-loader {
@@ -257,12 +267,25 @@ html[data-t="d"] #app-loader {
   --gs-ok: var(--ok, #4ADE80);
   --gs-err: var(--no, #F97066);
   --gs-err-bg: color-mix(in srgb, var(--gs-err) 14%, var(--gs-sf));
+  --gs-skel-base: color-mix(in srgb, var(--gs-ink) 9%, var(--gs-sf));
+  --gs-skel-hi: color-mix(in srgb, var(--gs-accent) 18%, var(--gs-sf));
+  --gs-skel-bd: color-mix(in srgb, var(--gs-bd) 86%, transparent);
+  --gs-track: color-mix(in srgb, var(--gs-ink) 14%, var(--gs-sf));
+  --gs-sh-soft: 0 1px 2px color-mix(in srgb, var(--gs-ink) 4%, transparent), 0 10px 28px color-mix(in srgb, var(--gs-bg) 52%, transparent);
 }
 
 #app-loader.is-done {
   opacity: 0 !important;
+  transform: scale(0.988) !important;
   visibility: hidden !important;
   pointer-events: none !important;
+}
+
+#app-loader.is-done *,
+#app-loader.is-complete .gg-bar-fill::after,
+#app-loader.is-complete .gg-skel-shimmer::after,
+#app-loader.is-complete .gg-ring.is-indeterminate .gg-ring-arc {
+  animation: none !important;
 }
 
 #app-loader,
@@ -411,17 +434,32 @@ html[data-t="d"] #app-loader {
   box-shadow: 0 0 0 4px var(--gs-focus) !important;
 }
 
-/* ── VUE 1 : PRELOADER PLEIN ÉCRAN (1 seul indicateur synchronisé) ───────── */
+/* ── VUE 1 : PRELOADER PLEIN ÉCRAN (progression + skeleton miroir) ──────── */
 .gg-pre {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 24px;
+}
+
+.gg-pre-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  align-items: center;
+}
+
+.gg-pre-col {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
 }
 
 .gg-pre-head {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  animation: ggStaggerIn 260ms var(--gs-ease-out) 0ms both;
 }
 
 .gg-pre-title {
@@ -443,18 +481,73 @@ html[data-t="d"] #app-loader {
   max-width: 56ch;
 }
 
-/* Unique indicateur de progression : texte d'étape + % + barre 4 px */
+/* Bloc de progression synchronisé : anneau circulaire discret + barre 3 px + % */
 .gg-progress-block {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid var(--gs-bd);
+  background: var(--gs-sf);
+  box-shadow: var(--gs-sh-soft);
+  animation: ggStaggerIn 260ms var(--gs-ease-out) 60ms both;
 }
 
 .gg-progress-meta {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
+}
+
+.gg-progress-lead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.gg-ring {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  display: block;
+  transform: rotate(-90deg);
+}
+
+.gg-ring-track {
+  fill: none;
+  stroke: var(--gs-track);
+  stroke-width: 2.75;
+}
+
+.gg-ring-arc {
+  fill: none;
+  stroke: var(--gs-accent);
+  stroke-width: 2.75;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 140ms linear, stroke 180ms var(--gs-ease);
+}
+
+.gg-ring.is-ready .gg-ring-arc {
+  stroke: var(--gs-ok);
+}
+
+.gg-ring.is-error .gg-ring-arc {
+  stroke: var(--gs-err);
+}
+
+.gg-ring.is-slow {
+  animation: ggRingOrbit 1.4s linear infinite;
+}
+
+.gg-status-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 
 .gg-status-text {
@@ -462,7 +555,8 @@ html[data-t="d"] #app-loader {
   font-weight: 600;
   color: var(--gs-ink);
   min-height: 1.35em;
-  transition: opacity 160ms var(--gs-ease);
+  overflow-wrap: anywhere;
+  transition: opacity 160ms var(--gs-ease), color 180ms var(--gs-ease);
 }
 
 .gg-status-text.is-ready {
@@ -473,25 +567,41 @@ html[data-t="d"] #app-loader {
   color: var(--gs-err);
 }
 
+.gg-slow-hint {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--gs-mut);
+  animation: ggViewIn 220ms var(--gs-ease-out) both;
+}
+
+.gg-slow-hint[hidden] {
+  display: none !important;
+}
+
 .gg-pct {
   font-family: var(--gs-mono);
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--gs-ink);
   flex: 0 0 auto;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--gs-hd);
+  border: 1px solid var(--gs-skel-bd);
 }
 
 .gg-bar-track {
   position: relative;
   width: 100%;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--gs-bd);
+  height: 3px;
+  border-radius: 99px;
+  background: var(--gs-track);
   overflow: hidden;
 }
 
 .gg-bar-fill {
+  position: relative;
   display: block;
   width: 100%;
   height: 100%;
@@ -500,14 +610,196 @@ html[data-t="d"] #app-loader {
   transform: scaleX(0);
   transition: background-color 180ms var(--gs-ease);
   will-change: transform;
+  overflow: hidden;
+}
+
+.gg-bar-fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--gs-on) 48%, transparent) 50%, transparent 100%);
+  transform: translateX(-100%);
+  animation: ggShimmer 1.35s var(--gs-ease) infinite;
 }
 
 .gg-bar-track.is-ready .gg-bar-fill {
   background: var(--gs-ok);
 }
 
+.gg-bar-track.is-ready .gg-bar-fill::after,
+.gg-bar-track.is-error .gg-bar-fill::after {
+  animation: none;
+  opacity: 0;
+}
+
 .gg-bar-track.is-error .gg-bar-fill {
   background: var(--gs-err);
+}
+
+/* Aperçu skeleton aligné sur la structure réelle (en-tête, sidebar, KPI, graphique, tableau) */
+.gg-skel-frame {
+  display: grid;
+  grid-template-rows: 30px minmax(0, 1fr);
+  border-radius: 12px;
+  border: 1px solid var(--gs-bd);
+  background: var(--gs-sf);
+  box-shadow: var(--gs-sh-soft);
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  animation: ggStaggerIn 280ms var(--gs-ease-out) 120ms both;
+}
+
+.gg-skel-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 12px;
+  background: var(--gs-hd);
+  border-bottom: 1px solid var(--gs-skel-bd);
+}
+
+.gg-skel-top-l,
+.gg-skel-top-r {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gg-skel-body {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  min-height: 210px;
+}
+
+.gg-skel-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 10px;
+  border-right: 1px solid var(--gs-skel-bd);
+  background: color-mix(in srgb, var(--gs-bg) 52%, var(--gs-sf));
+}
+
+.gg-skel-main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  min-width: 0;
+}
+
+.gg-skel-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.gg-skel-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--gs-skel-bd);
+  background: color-mix(in srgb, var(--gs-bg) 42%, var(--gs-sf));
+}
+
+.gg-skel-panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 8px;
+  flex: 1 1 auto;
+}
+
+.gg-skel-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid var(--gs-skel-bd);
+  background: color-mix(in srgb, var(--gs-bg) 35%, var(--gs-sf));
+}
+
+.gg-skel-bars {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  align-items: end;
+  gap: 5px;
+  height: 62px;
+  margin-top: auto;
+  padding-top: 6px;
+  border-bottom: 1px solid var(--gs-skel-bd);
+}
+
+.gg-skel-bar {
+  display: block;
+  width: 100%;
+  border-radius: 3px 3px 0 0;
+  background: color-mix(in srgb, var(--gs-accent) 20%, var(--gs-skel-base));
+}
+
+.gg-skel-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.gg-skel-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+}
+
+.gg-skel-dot,
+.gg-skel-line {
+  position: relative;
+  display: block;
+  border-radius: 4px;
+  background: var(--gs-skel-base);
+  overflow: hidden;
+}
+
+.gg-skel-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+
+.gg-skel-dot.is-sq {
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--gs-accent) 28%, var(--gs-skel-base));
+}
+
+.gg-skel-line {
+  height: 8px;
+}
+
+.gg-skel-line.is-sm {
+  height: 6px;
+}
+
+.gg-skel-line.is-lg {
+  height: 12px;
+  background: color-mix(in srgb, var(--gs-accent) 16%, var(--gs-skel-base));
+}
+
+.gg-skel-line.is-nav-act {
+  height: 10px;
+  background: color-mix(in srgb, var(--gs-accent) 24%, var(--gs-skel-base));
+}
+
+.gg-skel-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, var(--gs-skel-hi) 50%, transparent 100%);
+  transform: translateX(-100%);
+  animation: ggShimmer 1.55s var(--gs-ease) infinite;
 }
 
 /* Timeline compacte de 6 étapes (états : terminée, en cours, à venir) */
@@ -975,8 +1267,23 @@ html[data-t="d"] #app-loader {
 }
 
 @keyframes ggViewIn {
-  from { opacity: 0; transform: translateY(6px); }
-  to   { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translate3d(0, 6px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes ggStaggerIn {
+  from { opacity: 0; transform: translate3d(0, 8px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes ggShimmer {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(100%); }
+}
+
+@keyframes ggRingOrbit {
+  from { transform: rotate(-90deg); }
+  to   { transform: rotate(270deg); }
 }
 
 /* ── MOBILE TRÈS ÉTROIT (320 px → 420 px) ─────────────────────────────────── */
@@ -1011,6 +1318,22 @@ html[data-t="d"] #app-loader {
   }
   .gg-gate-foot {
     font-size: 12px;
+  }
+  .gg-skel-body {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 136px;
+  }
+  .gg-skel-nav {
+    display: none;
+  }
+  .gg-skel-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .gg-skel-panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gg-skel-panels .gg-skel-card:last-child {
+    display: none;
   }
 }
 
@@ -1057,7 +1380,12 @@ html[data-t="d"] #app-loader {
   }
 
   .gg-pre {
-    gap: 36px;
+    gap: 28px;
+  }
+
+  .gg-pre-grid {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: 28px;
   }
 
   .gg-timeline {
@@ -1066,6 +1394,7 @@ html[data-t="d"] #app-loader {
     gap: 10px;
     padding-top: 8px;
     align-items: start;
+    animation: ggStaggerIn 260ms var(--gs-ease-out) 160ms both;
   }
 
   .gg-step {
@@ -1146,11 +1475,20 @@ html[data-t="d"] #app-loader {
   }
 }
 
-/* Respect strict de prefers-reduced-motion */
+/* Respect strict de prefers-reduced-motion et du réglage interne */
 @media (prefers-reduced-motion: reduce) {
   #app-loader,
   .gg-view,
+  .gg-pre-head,
+  .gg-progress-block,
+  .gg-skel-frame,
+  .gg-timeline,
+  .gg-slow-hint,
+  .gg-ring,
+  .gg-ring-arc,
   .gg-bar-fill,
+  .gg-bar-fill::after,
+  .gg-skel-shimmer::after,
   .gg-status-text,
   .gg-step,
   .gg-step-node,
@@ -1164,10 +1502,43 @@ html[data-t="d"] #app-loader {
     transition: none !important;
     animation: none !important;
   }
+  .gg-bar-fill::after,
+  .gg-skel-shimmer::after {
+    display: none !important;
+  }
   .gg-space-card:hover,
   .gg-btn-primary:hover {
     transform: none !important;
   }
+}
+html[data-st-ra="1"] #app-loader,
+html[data-st-ra="1"] .gg-view,
+html[data-st-ra="1"] .gg-pre-head,
+html[data-st-ra="1"] .gg-progress-block,
+html[data-st-ra="1"] .gg-skel-frame,
+html[data-st-ra="1"] .gg-timeline,
+html[data-st-ra="1"] .gg-slow-hint,
+html[data-st-ra="1"] .gg-ring,
+html[data-st-ra="1"] .gg-ring-arc,
+html[data-st-ra="1"] .gg-bar-fill,
+html[data-st-ra="1"] .gg-bar-fill::after,
+html[data-st-ra="1"] .gg-skel-shimmer::after,
+html[data-st-ra="1"] .gg-status-text,
+html[data-st-ra="1"] .gg-step,
+html[data-st-ra="1"] .gg-step-node,
+html[data-st-ra="1"] .gg-space-card,
+html[data-st-ra="1"] .gg-space-foot svg,
+html[data-st-ra="1"] .gg-btn-primary,
+html[data-st-ra="1"] .gg-btn-retry,
+html[data-st-ra="1"] .gg-back-btn,
+html[data-st-ra="1"] .gg-theme-btn,
+html[data-st-ra="1"] .gg-input {
+  transition: none !important;
+  animation: none !important;
+}
+html[data-st-ra="1"] .gg-bar-fill::after,
+html[data-st-ra="1"] .gg-skel-shimmer::after {
+  display: none !important;
 }
 `;
 
@@ -1342,7 +1713,14 @@ export function mountWorkflow3DLoader(): void {
   let animRaf = 0;
   let holdTimer = 0;
   let hideTimer = 0;
+  let enterReadyTimer = 0;
   let canCloseLoader = false;
+
+  // Prépare la transition d'entrée en cascade de l'application sous le loader
+  if (document.body) {
+    document.body.classList.add('gg-booting');
+    document.body.classList.remove('gg-app-entering', 'gg-app-ready');
+  }
 
   const nowFn = () =>
     typeof window.performance?.now === 'function' ? window.performance.now() : Date.now();
@@ -1352,6 +1730,7 @@ export function mountWorkflow3DLoader(): void {
     if (rootLoader.dataset.done === '1') return;
     rootLoader.dataset.done = '1';
     rootLoader.setAttribute('aria-busy', 'false');
+    rootLoader.classList.add('is-complete');
     if (animRaf) {
       window.cancelAnimationFrame(animRaf);
       animRaf = 0;
@@ -1364,8 +1743,16 @@ export function mountWorkflow3DLoader(): void {
       window.clearTimeout(hideTimer);
       hideTimer = 0;
     }
+    if (enterReadyTimer) {
+      window.clearTimeout(enterReadyTimer);
+      enterReadyTimer = 0;
+    }
     window.requestAnimationFrame(() => {
       window.requestAnimationFrame(() => {
+        if (document.body) {
+          document.body.classList.remove('gg-booting');
+          document.body.classList.add('gg-app-entering');
+        }
         rootLoader.classList.add('is-done');
         if (typeof win.__syncScrollLock === 'function') win.__syncScrollLock();
         hideTimer = window.setTimeout(() => {
@@ -1373,7 +1760,14 @@ export function mountWorkflow3DLoader(): void {
           rootLoader.hidden = true;
           if (typeof win.__disposeAppLoader3D === 'function') win.__disposeAppLoader3D();
           if (typeof win.__syncScrollLock === 'function') win.__syncScrollLock();
-        }, 280);
+        }, 300);
+        enterReadyTimer = window.setTimeout(() => {
+          enterReadyTimer = 0;
+          if (document.body) {
+            document.body.classList.remove('gg-app-entering');
+            document.body.classList.add('gg-app-ready');
+          }
+        }, 680);
       });
     });
   };
@@ -1499,6 +1893,12 @@ export function mountWorkflow3DLoader(): void {
   preView.className = 'gg-view gg-pre';
   preView.setAttribute('aria-label', 'Chargement de l’application');
 
+  const preGrid = document.createElement('div');
+  preGrid.className = 'gg-pre-grid';
+
+  const preCol = document.createElement('div');
+  preCol.className = 'gg-pre-col';
+
   const preHead = document.createElement('div');
   preHead.className = 'gg-pre-head';
   const preTitle = document.createElement('h1');
@@ -1513,15 +1913,48 @@ export function mountWorkflow3DLoader(): void {
   progBlock.className = 'gg-progress-block';
   const progMeta = document.createElement('div');
   progMeta.className = 'gg-progress-meta';
+  const progLead = document.createElement('div');
+  progLead.className = 'gg-progress-lead';
+
+  // Indicateur circulaire discret synchronisé avec la barre fine
+  const RING_R = 11;
+  const RING_C = 2 * Math.PI * RING_R;
+  const ringSvg = document.createElementNS(SVG_NS, 'svg');
+  ringSvg.setAttribute('class', 'gg-ring');
+  ringSvg.setAttribute('viewBox', '0 0 28 28');
+  ringSvg.setAttribute('aria-hidden', 'true');
+  const ringTrack = document.createElementNS(SVG_NS, 'circle');
+  ringTrack.setAttribute('class', 'gg-ring-track');
+  ringTrack.setAttribute('cx', '14');
+  ringTrack.setAttribute('cy', '14');
+  ringTrack.setAttribute('r', String(RING_R));
+  const ringArc = document.createElementNS(SVG_NS, 'circle');
+  ringArc.setAttribute('class', 'gg-ring-arc');
+  ringArc.setAttribute('cx', '14');
+  ringArc.setAttribute('cy', '14');
+  ringArc.setAttribute('r', String(RING_R));
+  ringArc.setAttribute('stroke-dasharray', RING_C.toFixed(2));
+  ringArc.setAttribute('stroke-dashoffset', RING_C.toFixed(2));
+  ringSvg.append(ringTrack, ringArc);
+
+  const statusWrap = document.createElement('div');
+  statusWrap.className = 'gg-status-wrap';
   const statusTextEl = document.createElement('span');
   statusTextEl.className = 'gg-status-text';
   statusTextEl.setAttribute('role', 'status');
   statusTextEl.setAttribute('aria-live', 'polite');
   statusTextEl.textContent = TIMELINE_STEPS[0].activeText;
+  const slowHintEl = document.createElement('span');
+  slowHintEl.className = 'gg-slow-hint';
+  slowHintEl.hidden = true;
+  slowHintEl.textContent = 'La préparation prend quelques instants supplémentaires…';
+  statusWrap.append(statusTextEl, slowHintEl);
+  progLead.append(ringSvg, statusWrap);
+
   const pctEl = document.createElement('span');
   pctEl.className = 'gg-pct';
   pctEl.textContent = '0 %';
-  progMeta.append(statusTextEl, pctEl);
+  progMeta.append(progLead, pctEl);
 
   const barTrack = document.createElement('div');
   barTrack.className = 'gg-bar-track';
@@ -1534,6 +1967,93 @@ export function mountWorkflow3DLoader(): void {
   barFill.className = 'gg-bar-fill';
   barTrack.appendChild(barFill);
   progBlock.append(progMeta, barTrack);
+
+  preCol.append(preHead, progBlock);
+
+  // Skeleton miroir de l'interface réelle (dérivé strictement des variables de thème)
+  const makeSkelLine = (widthPct: string, extraCls = '') => {
+    const line = document.createElement('span');
+    line.className = `gg-skel-line gg-skel-shimmer${extraCls ? ` ${extraCls}` : ''}`;
+    line.style.width = widthPct;
+    return line;
+  };
+  const skelFrame = document.createElement('div');
+  skelFrame.className = 'gg-skel-frame';
+  skelFrame.setAttribute('aria-hidden', 'true');
+
+  const skelTop = document.createElement('div');
+  skelTop.className = 'gg-skel-top';
+  const skelTopL = document.createElement('div');
+  skelTopL.className = 'gg-skel-top-l';
+  const skelBrandSq = document.createElement('span');
+  skelBrandSq.className = 'gg-skel-dot is-sq gg-skel-shimmer';
+  skelTopL.append(skelBrandSq, makeSkelLine('78px', 'is-sm'));
+  const skelTopR = document.createElement('div');
+  skelTopR.className = 'gg-skel-top-r';
+  for (let i = 0; i < 3; i++) {
+    const d = document.createElement('span');
+    d.className = 'gg-skel-dot gg-skel-shimmer';
+    skelTopR.appendChild(d);
+  }
+  skelTop.append(skelTopL, skelTopR);
+
+  const skelBody = document.createElement('div');
+  skelBody.className = 'gg-skel-body';
+  const skelNav = document.createElement('div');
+  skelNav.className = 'gg-skel-nav';
+  ['100%', '78%', '88%', '64%', '82%', '70%'].forEach((w, idx) => {
+    skelNav.appendChild(makeSkelLine(w, idx === 0 ? 'is-nav-act' : 'is-sm'));
+  });
+
+  const skelMain = document.createElement('div');
+  skelMain.className = 'gg-skel-main';
+  const skelKpis = document.createElement('div');
+  skelKpis.className = 'gg-skel-kpis';
+  ['68%', '56%', '74%', '62%'].forEach((w) => {
+    const kpi = document.createElement('div');
+    kpi.className = 'gg-skel-kpi';
+    kpi.append(makeSkelLine('58%', 'is-sm'), makeSkelLine(w, 'is-lg'));
+    skelKpis.appendChild(kpi);
+  });
+
+  const skelPanels = document.createElement('div');
+  skelPanels.className = 'gg-skel-panels';
+
+  const skelChartCard = document.createElement('div');
+  skelChartCard.className = 'gg-skel-card';
+  const skelBars = document.createElement('div');
+  skelBars.className = 'gg-skel-bars';
+  [36, 58, 46, 78, 64, 90].forEach((h) => {
+    const b = document.createElement('span');
+    b.className = 'gg-skel-bar gg-skel-shimmer';
+    b.style.height = `${h}%`;
+    skelBars.appendChild(b);
+  });
+  skelChartCard.append(makeSkelLine('46%', 'is-sm'), skelBars);
+
+  const skelTableCard = document.createElement('div');
+  skelTableCard.className = 'gg-skel-card';
+  const skelRows = document.createElement('div');
+  skelRows.className = 'gg-skel-rows';
+  [
+    ['86%', '62%'],
+    ['72%', '78%'],
+    ['92%', '54%'],
+    ['66%', '70%'],
+  ].forEach(([a, b]) => {
+    const row = document.createElement('div');
+    row.className = 'gg-skel-row';
+    row.append(makeSkelLine(a, 'is-sm'), makeSkelLine(b, 'is-sm'));
+    skelRows.appendChild(row);
+  });
+  skelTableCard.append(makeSkelLine('52%', 'is-sm'), skelRows);
+
+  skelPanels.append(skelChartCard, skelTableCard);
+  skelMain.append(skelKpis, skelPanels);
+  skelBody.append(skelNav, skelMain);
+  skelFrame.append(skelTop, skelBody);
+
+  preGrid.append(preCol, skelFrame);
 
   // Timeline compacte (6 étapes, états distincts)
   const timelineList = document.createElement('ol');
@@ -1572,7 +2092,7 @@ export function mountWorkflow3DLoader(): void {
   retryBtn.append(createSvgIcon(ICONS.retry, 16, 2), document.createTextNode('Réessayer'));
   errorBox.append(errorMsgWrap, retryBtn);
 
-  preView.append(preHead, progBlock, timelineList, errorBox);
+  preView.append(preGrid, timelineList, errorBox);
 
   /* ── VUE 2 : CHOIX D'ESPACE (Admin / Modérateur) ───────────────────────── */
   const choiceView = document.createElement('section');
@@ -1959,6 +2479,7 @@ export function mountWorkflow3DLoader(): void {
     activeIdx: number,
     failed = false,
     msg?: string,
+    isSlow = false,
   ): void {
     const total = TIMELINE_STEPS.length;
     const clamped = Math.max(0, Math.min(1, ratio));
@@ -1969,6 +2490,12 @@ export function mountWorkflow3DLoader(): void {
     barTrack.setAttribute('aria-valuenow', String(pct));
     barTrack.classList.toggle('is-ready', isComplete);
     barTrack.classList.toggle('is-error', failed);
+    ringArc.setAttribute('stroke-dashoffset', (RING_C * (1 - clamped)).toFixed(2));
+    ringSvg.classList.toggle('is-ready', isComplete);
+    ringSvg.classList.toggle('is-error', failed);
+    ringSvg.classList.toggle('is-slow', Boolean(isSlow && !isComplete && !failed));
+    rootLoader.classList.toggle('is-complete', isComplete || failed);
+    slowHintEl.hidden = !isSlow || isComplete || failed;
     pctEl.textContent = `${pct} %`;
 
     statusTextEl.classList.toggle('is-ready', isComplete);
@@ -2018,13 +2545,21 @@ export function mountWorkflow3DLoader(): void {
       window.clearTimeout(viewTimer);
       viewTimer = 0;
     }
+    if (enterReadyTimer) {
+      window.clearTimeout(enterReadyTimer);
+      enterReadyTimer = 0;
+    }
 
     errorBox.hidden = true;
     showView('preloader');
     rootLoader.hidden = false;
     rootLoader.dataset.done = '0';
-    rootLoader.classList.remove('is-done');
+    rootLoader.classList.remove('is-done', 'is-complete');
     rootLoader.setAttribute('aria-busy', 'true');
+    if (document.body) {
+      document.body.classList.add('gg-booting');
+      document.body.classList.remove('gg-app-entering', 'gg-app-ready');
+    }
 
     const total = TIMELINE_STEPS.length;
     const startMs =
@@ -2038,7 +2573,7 @@ export function mountWorkflow3DLoader(): void {
     let failedIdx = -1;
     let displayedRatio = 0;
 
-    renderVisualProgress(0, 0, 0, false);
+    renderVisualProgress(0, 0, 0, false, undefined, false);
 
     // Lance la progression visuelle fluide en parallèle du chargement réel
     const animPromise = new Promise<void>((resolve) => {
@@ -2057,7 +2592,7 @@ export function mountWorkflow3DLoader(): void {
           const timeDoneSteps = Math.floor(displayedRatio * total);
           const shownDone = displayedRatio >= 1 ? total : Math.min(total - 1, timeDoneSteps);
           const shownActive = Math.min(shownDone, total - 1);
-          renderVisualProgress(displayedRatio, shownDone, shownActive, false);
+          renderVisualProgress(displayedRatio, shownDone, shownActive, false, undefined, false);
 
           if (elapsed >= MIN_LOADER_MS && displayedRatio >= 1) {
             animRaf = 0;
@@ -2065,14 +2600,15 @@ export function mountWorkflow3DLoader(): void {
             return;
           }
         } else {
-          // Tant que le chargement réel n'est pas terminé : jamais 100 %, et seulement les étapes réellement terminées
+          // Tant que le chargement réel n'est pas terminé : progression douce + état lent rassurant au-delà du délai
+          const isSlow = elapsed > MIN_LOADER_MS;
           const capBeforeDone = Math.min(0.96, (realCompletedCount + 0.8) / total);
           const target = Math.min(timeRatio, capBeforeDone);
           displayedRatio = Math.max(displayedRatio, target);
           const timeDoneSteps = Math.floor(displayedRatio * total);
           const shownDone = Math.min(realCompletedCount, timeDoneSteps, total - 1);
           const shownActive = Math.min(Math.min(realCompletedCount, shownDone), total - 1);
-          renderVisualProgress(displayedRatio, shownDone, shownActive, false);
+          renderVisualProgress(displayedRatio, shownDone, shownActive, false, undefined, isSlow);
         }
 
         animRaf = window.requestAnimationFrame(tick);
@@ -2117,10 +2653,22 @@ export function mountWorkflow3DLoader(): void {
     ];
 
     try {
-      for (let i = 0; i < tasks.length; i++) {
+      // Étape 1 : DOM prêt, puis préparation parallèle des ressources & vérifications serveur
+      failedIdx = 0;
+      await tasks[0]();
+      realCompletedCount = 1;
+
+      const parallelPromises = tasks.slice(1).map((fn) =>
+        fn().then(
+          () => ({ok: true as const}),
+          (error: unknown) => ({ok: false as const, error}),
+        ),
+      );
+      for (let i = 1; i < tasks.length; i++) {
         if (disposed) return;
         failedIdx = i;
-        await tasks[i]();
+        const outcome = await parallelPromises[i - 1];
+        if (!outcome.ok) throw outcome.error;
         realCompletedCount = i + 1;
       }
       realAllDone = true;
@@ -2130,7 +2678,7 @@ export function mountWorkflow3DLoader(): void {
       await animPromise;
       if (disposed || loadFailed) return;
 
-      renderVisualProgress(1, total, total - 1, false);
+      renderVisualProgress(1, total, total - 1, false, undefined, false);
       win.__appLoaderReady = true;
       rootLoader.dataset.ready = '1';
       rootLoader.setAttribute('aria-busy', 'false');
@@ -2195,6 +2743,10 @@ export function mountWorkflow3DLoader(): void {
     if (hideTimer) {
       window.clearTimeout(hideTimer);
       hideTimer = 0;
+    }
+    if (enterReadyTimer) {
+      window.clearTimeout(enterReadyTimer);
+      enterReadyTimer = 0;
     }
     if (animRaf) {
       window.cancelAnimationFrame(animRaf);
